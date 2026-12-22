@@ -24,7 +24,7 @@
 #
 # Trading days next to a public holiday jump by up to 22%. Promotions lift sales 38.6% on the raw weekday-matched view
 # (traffic +19.6%, ticket +15.7%). But they are network-wide, run in whole weeks and favour the first and third weeks of
-# the month, so a causal estimate needs time fixed effects and week-clustered errors (notebook 03). Stores with a
+# the month, so a credible estimate needs time fixed effects and week-clustered errors (notebook 03). Stores with a
 # competitor under 500 m sell *more*, because competitors open in busy places, so pricing a competitor needs an event
 # study, not a cross-section. After removing the weekday x promo profile, the leftover autocorrelation decays slowly over
 # six weeks. At a six-week horizon that supports the ETL's recent-level feature rather than lags. Every published figure
@@ -36,7 +36,7 @@
 # %%
 import os, sys, warnings
 from pathlib import Path
-os.environ.setdefault("OMP_NUM_THREADS", "4")   # share the laptop: other projects run at the same time
+os.environ.setdefault("OMP_NUM_THREADS", "4")
 ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / "ds" / "dskit").exists())
 sys.path.insert(0, str(ROOT / "ds"))
 warnings.simplefilter("ignore")              # library warnings print local paths into the outputs
@@ -66,8 +66,8 @@ PUBLISHED = {"rows_raw": 1_017_209, "open_store_days": 844_338, "stores_with_h2_
 #
 # Two questions share this data. The first is operational: **how much will each store sell on each of the next 42 days?**
 # Store managers set staff rosters and order stock weeks ahead, so the forecast is made on a Friday for the next six weeks
-# (the Kaggle horizon, also used in `etl/build_data.py`). The second is commercial: **what do promotions and new
-# competitors really do to sales?** That needs causal methods, not a forecast, and is answered in notebook 03.
+# (the Kaggle competition's horizon length, also used in `etl/build_data.py`). The second is commercial: **what do promotions and new
+# competitors do to sales, as far as observational data can tell?** That needs quasi-experimental designs, not a forecast, and is answered in notebook 03.
 #
 # | Item | Decision |
 # |---|---|
@@ -519,7 +519,7 @@ savefig(fig, "01-acf", FIG); plt.show()
 #   needing sales the forecaster will not have at a six-week horizon.
 # * **Backtest in 2015 only.** The 180-store gap sits in H2 2014; the rolling-origin folds (notebook 02) start in February
 #   2015, so every fold tests the full network.
-# * **Causal questions need designs, not correlations.** Promotions are network-wide, week-level and payday-timed (fixed
+# * **Effect questions need designs, not correlations.** Promotions are network-wide, week-level and payday-timed (fixed
 #   effects with week-clustered errors); competitor distance is confounded with location (event study on openings).
 # * **Keep the outliers.** Extreme days are holiday and Christmas demand, not errors; reopenings after refurbishment are a
 #   known source of forecast error worth flagging to store managers.

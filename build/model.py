@@ -138,13 +138,20 @@ RELS = [rel("Store Day", "StoreKey", "Store", "StoreKey"), rel("Store Day", "Dat
         rel("Competition Event", "StoreKey", "Store", "StoreKey"), rel("Forecast", "StoreKey", "Store", "StoreKey"), rel("Forecast", "Date", "Date", "Date")]
 
 
-def build(local=True):
+PLACEHOLDER_FOLDER = "C:\\path\\to\\retail-network\\data\\"
+SOURCE_DOC = ('Where the CSVs are read from. Use "Local": the Rossmann licence does not allow publishing data/, so "GitHub" '
+              "works only in a fork that commits its own data/.")
+
+
+def build(local=False):
+    """local=True writes this machine's data/ path into LocalDataFolder; the committed model uses a placeholder."""
     tables = TABLES + [measure_table("KPI", MEASURES, "All report measures, organised in display folders.")]
-    exprs = csv_expressions(REPO, os.path.join(ROOT, "data") + "\\", default="Local" if local else "GitHub")
+    folder = os.path.join(ROOT, "data") + "\\" if local else PLACEHOLDER_FOLDER
+    exprs = csv_expressions(REPO, folder, default="Local", source_doc=SOURCE_DOC)
     write_model(os.path.join(ROOT, f"{NAME}.SemanticModel"), NAME, tables, RELS, exprs,
                 desc="Retail Network: 844K open store-days of a 1,115-store German drugstore chain, Jan 2013 - Jul 2015.")
 
 
 if __name__ == "__main__":
-    build(local="--github" not in sys.argv)
+    build(local="--local" in sys.argv)
     print("model written")

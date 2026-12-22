@@ -14,14 +14,14 @@
 # %% [markdown]
 # # 02 · Six-week store-day sales forecast: backtest, challenger, intervals, staffing
 #
-# **Summary.** The production forecast reproduces the published backtest exactly. It is HistGradientBoosting on log sales
+# **Summary.** The report's forecast model reproduces the published backtest exactly. It is HistGradientBoosting on log sales
 # with 27 features, from `etl/build_data.py`. RMSPE is 0.1102, MAPE 7.93% and network bias −0.6%, and all 41,396 store-day
 # forecasts match the report to the euro. A rolling-origin backtest over four six-week windows in 2015 shows the published
 # window was not a lucky one. The champion beats every baseline in every fold: MAPE 7.7-8.2% against 10.3-12.2% for the
 # naive rule.
 #
-# A tuned LightGBM challenger is not better on every fold, and it is worse on the published holdout (RMSPE +0.0012, 95% CI
-# +0.0003 to +0.0019). By the rule fixed in advance, the published model stays.
+# A lightly tuned LightGBM challenger (12 Optuna trials) is not better on every fold, and it is worse on the published holdout (RMSPE +0.0012, 95% CI
+# +0.0003 to +0.0019). Pooled over the four folds it is 0.0026 better (CI 0.0014-0.0039), all of it from fold 1. By the rule fixed in advance, the published model stays.
 #
 # Where the error comes from:
 # * It does not grow over the six weeks.
@@ -37,7 +37,7 @@
 # %%
 import os, sys, warnings
 from pathlib import Path
-os.environ.setdefault("OMP_NUM_THREADS", "4")   # share the laptop: other projects run at the same time
+os.environ.setdefault("OMP_NUM_THREADS", "4")
 ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / "ds" / "dskit").exists())
 sys.path.insert(0, str(ROOT / "ds"))
 warnings.simplefilter("ignore")              # library warnings print local paths into the outputs
@@ -151,7 +151,7 @@ plt.show()
 # %% [markdown]
 # ## 3. Parity: reproduce the published backtest
 #
-# Before extending anything, refit the production model (HistGradientBoosting on log sales, 600 iterations, the ETL's
+# Before extending anything, refit the report's model (HistGradientBoosting on log sales, 600 iterations, the ETL's
 # parameters) on the published split and check the headline numbers.
 
 # %%
@@ -239,10 +239,10 @@ del S, Sr, s_trn, s_tst
 # | Seasonal naive | Each store's last week before the origin, same weekday | Textbook floor; ignores promotions |
 # | Naive (ETL), honest fallback | Median of the last 8 weeks per store x weekday x promo | The published baseline |
 # | Profile mean | Store x weekday x promo geometric mean over all history | A simple model a planner could run in a spreadsheet |
-# | **Champion** | HistGradientBoosting on log sales, 27 features (ETL) | Production model; published numbers |
+# | **Champion** | HistGradientBoosting on log sales, 27 features (ETL) | Report benchmark; published numbers |
 # | Challenger | LightGBM on the same features, tuned with Optuna | Is there accuracy left on the table? |
 #
-# **Decision rule, fixed before looking at the results:** the challenger replaces the champion only if it is better on
+# **Decision rule, fixed before looking at the results:** the challenger replaces the champion only if its RMSPE is better on
 # every fold **and** a store-level block bootstrap of the pooled RMSPE difference excludes zero. Otherwise the simpler,
 # published model stays and the challenger is reported as a finding.
 #

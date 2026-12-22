@@ -12,7 +12,7 @@
 # ---
 
 # %% [markdown]
-# # 03 · What promotions and new competitors really do to sales
+# # 03 · Promotions and new competitors: observational effect estimates
 #
 # **Summary.**
 #
@@ -30,9 +30,9 @@
 #
 # **Competitors.** The published −6.8% median impact reproduces exactly (131 events, 34% losing 10%+). An event study
 # against same-state comparison stores gives a **mean of −7.9% (95% CI −9.8% to −6.0%)** and a median of −6.2%. Every
-# check supports a causal reading:
+# check is consistent with a real effect, under the parallel-trends assumption:
 # * Pre-trends are flat (no lead beyond 0.8%).
-# * Random placebo openings centre on zero (95% range −0.7% to +0.7%, p = 0.003).
+# * Random placebo openings centre on zero (95% range −0.7% to +0.7%; p ≤ 0.003, none of 300 placebos as extreme).
 # * The same stores a year earlier show nothing.
 # * The loss falls with distance, from −16% under 500 m to under 2% beyond 5 km.
 #
@@ -43,7 +43,7 @@
 # %%
 import os, sys, warnings
 from pathlib import Path
-os.environ.setdefault("OMP_NUM_THREADS", "4")   # share the laptop: other projects run at the same time
+os.environ.setdefault("OMP_NUM_THREADS", "4")
 ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / "ds" / "dskit").exists())
 sys.path.insert(0, str(ROOT / "ds"))
 warnings.simplefilter("ignore")              # library warnings print local paths into the outputs
@@ -155,7 +155,7 @@ display(se.to_frame().assign(**{"relative to week-clustered": lambda t: t.iloc[:
 # Treating the 640K store-days as independent understates the uncertainty twenty-fold. Clustering by store, the instinctive
 # choice for panel data, still understates it three-fold, because every store shares the same promotion weeks. With week
 # clustering the 95% interval is about ±2.3 points. That is still precise, because 135 weeks of alternating promotions make
-# a strong natural experiment. But any test of promotion variants has to be powered on weeks, not on store-days.
+# a lot of week-to-week variation. But any test of promotion variants has to be powered on weeks, not on store-days.
 #
 # ### A4. Cross-check against statsmodels
 #
@@ -429,7 +429,7 @@ savefig(fig, "03-competitor-distance-placebo", FIG); plt.show()
 # | Beyond 5 km | under 2% |
 #
 # The Spearman correlation between impact and log distance is +0.58. A confounder would have to track distance this
-# closely to explain the result; a causal effect predicts exactly this pattern.
+# closely to explain the result; a real effect of the opening would produce this pattern.
 #
 # ### B5. Robustness to the comparison group
 
@@ -474,8 +474,8 @@ display(alt.style.format({"events": "{:.0f}", "comparison stores": "{:.0f}", "me
 # | What does a new competitor cost? | About −8% (CI −10% to −6%) from the second month, no recovery by month six; −16% within 500 m | Feed openings into the forecast (they explain notebook 02's worst stores); re-plan staffing within a month; prioritise retention for stores with a competitor under 2 km |
 #
 # **How much to trust each estimate.**
-# * **Promotions** come close to a natural experiment. They alternate week by week across the whole network, so after the
-#   calendar controls their timing is as good as random.
+# * **Promotions** rest on an assumption that cannot be tested. They alternate week by week across the whole network, so after the
+#   calendar controls their timing is assumed to be unrelated to other demand shocks.
 # * **Competitors** rest on a weaker assumption: no selection on *future* trends. But the estimate passes every check
 #   available (flat pre-trends, placebos, dose-response, alternative comparison groups).
 #

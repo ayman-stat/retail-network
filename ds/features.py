@@ -20,7 +20,7 @@ STATES = {"HE": "Hesse", "TH": "Thuringia", "NW": "North Rhine-Westphalia", "BE"
 HOLIDAY_NAMES = {"0": "None", "a": "Public holiday", "b": "Easter", "c": "Christmas"}
 MONTH_ABBR = {1: "Jan", 2: "Feb", 3: "Mar", 4: "Apr", 5: "May", 6: "Jun", 7: "Jul", 8: "Aug", 9: "Sept", 10: "Oct", 11: "Nov", 12: "Dec"}
 
-HOLDOUT_CUT = pd.Timestamp("2015-06-19")          # the ETL's backtest origin (the Kaggle six-week horizon)
+HOLDOUT_CUT = pd.Timestamp("2015-06-19")          # the ETL's backtest origin (six weeks, the Kaggle horizon length)
 DATA_END = pd.Timestamp("2015-07-31")
 FEATS = ["dow", "dom", "month", "year", "woy", "doy", "Promo", "SchoolHoliday", "state_hol", "LoyaltyPromoMonth", "StoreType", "Assortment",
          "State", "comp_dist", "comp_months", "Promo2", "store_mean", "store_std", "store_dow_mean", "store_promo_mean", "store_month_mean",

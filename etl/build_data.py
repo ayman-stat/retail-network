@@ -68,7 +68,7 @@ fact = f[["Store", "Date", "Sales", "Customers", "Promo", "SchoolHoliday", "Stat
 gap = tr[(tr["Date"] >= "2014-07-01") & (tr["Date"] <= "2014-12-31")].groupby("Store").size()
 metrics["stores_with_h2_2014_gap"] = int(1115 - len(gap))
 
-# ---- competitor-opening event study (difference in differences vs stores without a new competitor)
+# ---- competitor-opening impact (store's change minus the whole network's change over the same windows)
 daily = fact.groupby(["StoreKey", "Date"])["Sales"].sum()
 net = fact.groupby("Date")["Sales"].mean()                          # network average sales per open store-day
 ev_rows = []
@@ -93,7 +93,7 @@ events["ImpactBandOrder"] = events["ImpactBand"].map({"Below -20%": 1, "-20% to 
 metrics["competition_events"] = len(events)
 metrics["competition_median_impact"] = round(events["ImpactPct"].median(), 4)
 
-# ---- forecast: gradient boosting on log sales, 6-week backtest (the Kaggle horizon)
+# ---- forecast: gradient boosting on log sales, six-week backtest (same horizon length as the Kaggle competition)
 cut = pd.Timestamp("2015-06-19")
 X = fact.merge(st[["Store", "StoreType", "Assortment", "CompetitionDistance", "CompOpen", "Promo2", "State"]].rename(columns={"Store": "StoreKey"}), on="StoreKey")
 X["dow"] = X["Date"].dt.dayofweek

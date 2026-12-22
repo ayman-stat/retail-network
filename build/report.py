@@ -115,7 +115,7 @@ def build():
     finish(r, p, sl)
 
     # ------------------------------------------------------------------ 3 Promotions
-    p, sl = page_frame(r, "promo", "Promotions", "Promotions lift daily sales 39%: half from more shoppers, half from bigger baskets", "Weekday-matched, Monday to Friday  ·  stores are on promotion 45% of trading days  ·  the loyalty promotion shows no lift (-1.9%)", 3, [YEAR(), FORMAT, SCHOOL, STATE])
+    p, sl = page_frame(r, "promo", "Promotions", "Promotion days sell 39% more: half from more shoppers, half from bigger baskets", "Weekday-matched, Monday to Friday  ·  stores are on promotion 45% of trading days  ·  the loyalty promotion shows no lift (-1.9% raw, -0.3% vs other stores on the same dates)", 3, [YEAR(), FORMAT, SCHOOL, STATE])
     kpi_band(p, "kpi", [(K("Promo Sales Uplift"), "Promo sales uplift"), (K("Promo Traffic Uplift"), "of which: traffic"),
                         (K("Promo Ticket Uplift"), "of which: ticket"), (K("Promo Day Share"), "Share of days on promo"),
                         (K("Loyalty Month Effect"), "Loyalty-month effect")])
@@ -140,7 +140,7 @@ def build():
     finish(r, p, sl)
 
     # ------------------------------------------------------------------ 4 Competition
-    p, sl = page_frame(r, "competition", "Competition", "A new rival nearby costs a typical store 7% of sales; one in three loses 10%+", "131 competitor openings, Apr 2013 - Jan 2015, measured against the network trend  ·  yet stores close to rivals are not weaker overall", 4, [STATE, FORMAT, ASSORT])
+    p, sl = page_frame(r, "competition", "Competition", "Stores with a new rival nearby sell 7% less (median); one in three loses 10%+", "131 competitor openings, Apr 2013 - Jan 2015, measured against the network trend  ·  yet stores close to rivals are not weaker overall", 4, [STATE, FORMAT, ASSORT])
     kpi_band(p, "kpi", [(K("Competition Events"), "Competitor openings studied"), (K("Median Competition Impact"), "Median sales impact"),
                         (K("Share of Events Losing 10%+"), "Stores losing 10%+"), (K("Near Competitor Share"), "Stores with a rival < 500 m"),
                         (K("Sales per Store Day"), "Sales per store-day")])
@@ -167,7 +167,7 @@ def build():
     finish(r, p, sl)
 
     # ------------------------------------------------------------------ 5 Calendar & staffing
-    p, sl = page_frame(r, "calendar", "Calendar & staffing", "Footfall swings 30% across the week: staff to the peak, not the average", "Transactions per open store-day by weekday and month  ·  school holidays add 4% to daily sales", 5, [YEAR(), STATE, FORMAT])
+    p, sl = page_frame(r, "calendar", "Calendar & staffing", "Footfall swings 30% across the week: staff to the peak, not the average", "Transactions per open store-day by weekday and month  ·  school-holiday days sell 4% more (under 2% after adjusting for store, weekday and promotion)", 5, [YEAR(), STATE, FORMAT])
     kpi_band(p, "kpi", [(K("Customers per Store Day"), "Transactions per store-day"), (K("Peak to Trough Weekday"), "Busiest vs quietest day"),
                         (K("School Holiday Uplift"), "School-holiday effect"), (K("Avg Ticket"), "Average ticket"), (K("Sunday Store Days"), "Sunday trading days")])
     matrix(p, "heat", x0, by, L, th, [(C("Date", "Weekday"), "Weekday")], [(K("Customers per Store Day"), "Transactions")],

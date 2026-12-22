@@ -1,9 +1,9 @@
-# Data science: six-week store forecast and causal effects of promotions and competitors
+# Data science: six-week store forecast and observational effects of promotions and competitors
 
 This folder adds three reviewable notebooks to the Power BI report. The forecast question is how much each of 1,115
-stores will sell on each of the next 42 days, for staff rosters and stock. The causal question is what promotions and
-new competitors really do to sales. The notebooks reproduce every forecasting and causal number the report publishes
-before extending them.
+stores will sell on each of the next 42 days, for staff rosters and stock. The effect question is how promotions and
+new competitors are associated with sales, using fixed effects and an event study on observational data. The notebooks
+reproduce every forecasting and effect number the report publishes before extending them.
 
 Data: Rossmann Store Sales (Kaggle competition, 2015), 1,017,209 store-days, Jan 2013 - Jul 2015. The licence does not
 allow redistribution, so the notebooks show profiles and aggregates only, and you need the source files in `.raw/` to
@@ -11,7 +11,7 @@ rerun them (see `etl/build_data.py`).
 
 [Project overview](../README.md) · [Model card](model_card.md) · [Architecture](../docs/architecture.md) · [Metrics](reports/metrics.json)
 
-> Research and report benchmarks are distinct from a production deployment. Model recommendations require prospective validation before operational adoption.
+> Public-data research. Nothing here is deployed; any model change would need validation on new data first.
 
 ## Lifecycle
 
@@ -19,8 +19,8 @@ rerun them (see `etl/build_data.py`).
 |---|---|---|
 | Business and data understanding | [01_eda_time_series](notebooks/01_eda_time_series.ipynb) | Audit (closed days, 54 zero-sales days, the 180-store gap, structural missing fields); three demand clocks (weekday, payday, Christmas); STL and ACF; promotions found to be network-wide and week-level |
 | Data preparation | [`features.py`](features.py) + [tests](../tests/test_features.py) | The ETL's 27 features rebuilt per forecast origin, with no look-ahead (tested by rewriting the future) |
-| Modelling and evaluation | [02_forecast_model](notebooks/02_forecast_model.ipynb) | Exact parity with the published backtest; four-fold rolling-origin backtest; five candidates; pre-registered champion/challenger rule; error analysis; P10-P90 intervals; SHAP; staff-hours |
-| Causal analysis and decision | [03_causal_effects](notebooks/03_causal_effects.ipynb) | Promotion lift with fixed effects and week-clustered errors; loyalty promotion; competitor event study with placebos and dose-response |
+| Modelling and evaluation | [02_forecast_model](notebooks/02_forecast_model.ipynb) | Exact parity with the published backtest; four-fold rolling-origin backtest; five candidates; champion/challenger rule stated before the comparison; error analysis; P10-P90 intervals; SHAP; staff-hours |
+| Effect estimates and decision | [03_causal_effects](notebooks/03_causal_effects.ipynb) | Promotion lift with fixed effects and week-clustered errors; loyalty promotion; competitor event study with placebos and dose-response |
 
 ## Results
 
@@ -30,15 +30,16 @@ ETL's published backtest (19 Jun - 31 Jul 2015).
 | Model | Fold 1 | Fold 2 | Fold 3 | Holdout | MAPE, holdout |
 |---|---|---|---|---|---|
 | Seasonal naive (last week) | 0.241 | 0.299 | 0.314 | 0.343 | 23.7% |
-| Naive, ETL rule (8-week median by store x weekday x promo) | 0.207 | 0.174 | 0.147 | 0.148 | 11.0% |
+| Naive, ETL rule with honest fallback (8-week median by store x weekday x promo) | 0.207 | 0.174 | 0.147 | 0.148 | 11.0% |
 | Profile mean (store x weekday x promo) | 0.187 | 0.172 | 0.154 | 0.145 | 10.7% |
 | **Champion: HistGradientBoosting (ETL, published)** | **0.164** | **0.104** | **0.103** | **0.110** | **7.9%** |
-| Challenger: LightGBM, Optuna-tuned | 0.156 | 0.104 | 0.103 | 0.111 | 8.0% |
+| Challenger: LightGBM, lightly tuned (12 Optuna trials) | 0.156 | 0.104 | 0.103 | 0.111 | 8.0% |
 
 * **Parity.** RMSPE 0.1102, MAPE 7.93% and bias −0.6% reproduce exactly; all 41,396 store-day forecasts match the published
   `fact_forecast.csv`.
-* **Champion vs challenger.** The challenger is not better on every fold and is worse on the holdout (ΔRMSPE −0.0012, 95%
-  store-block bootstrap CI −0.0019 to −0.0003). The rule fixed in advance keeps the published model.
+* **Champion vs challenger.** Pooled over the four folds the challenger's RMSPE is 0.0026 lower (95% store-block bootstrap
+  CI 0.0014-0.0039), all of it from fold 1. It is not better on every fold and is 0.0012 worse on the holdout (CI 0.0003-0.0019).
+  The rule stated before the comparison (better RMSPE on every fold and a pooled CI excluding zero) keeps the published model.
 * **Where the error is.** Days next to public holidays (MAPE 9.0% vs 7.8%), and 50 stores that carry 23% of the squared
   error. Refurbishment-style closures are 12× over-represented among those stores. The error does not grow across the six weeks.
 * **Uncertainty.** LightGBM quantile models give P10-P90 bands that cover 74.6% of holdout days (target 80%); they need
@@ -46,14 +47,14 @@ ETL's published backtest (19 Jun - 31 Jul 2015).
 * **Value.** At an illustrative EUR 125 of sales per staff-hour, the model removes about 63,000 mis-planned staff-hours
   per six weeks across the network compared with the naive rule.
 
-**Causal effects.**
+**Promotion and competitor effects (observational).**
 
 | Question | Published (report) | This analysis |
 |---|---|---|
 | Promotion lift, daily sales | +38.6% (weekday-matched) | **+39.1%** (95% CI +36.9% to +41.4%): store, year-month, weekday and day-of-month fixed effects, holiday controls, errors clustered by week |
 | ... traffic / ticket | +19.6% / +15.7% | +20.8% / +15.2% |
 | Loyalty promotion month | −1.9% | −0.3% (CI −0.5% to 0.0%) with store and date fixed effects: the −1.9% is seasonality |
-| Competitor opening, median store impact | −6.8% (131 events) | −6.8% reproduced; event study **mean −7.9% (CI −9.8% to −6.0%)**, median −6.2%, flat pre-trends, placebo 95% range −0.7% to +0.7% (p = 0.003) |
+| Competitor opening, median store impact | −6.8% (131 events) | −6.8% reproduced; event study **mean −7.9% (CI −9.8% to −6.0%)**, median −6.2%, flat pre-trends, placebo 95% range −0.7% to +0.7% (p ≤ 0.003: none of 300 placebos as extreme) |
 | ... within 500 m / beyond 5 km | - | −16% / under −2% |
 
 ## Key figures

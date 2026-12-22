@@ -1,4 +1,4 @@
-# Retail Demand Forecasting
+# Retail Network Performance: demand forecasting, promotions and competition
 
 **Store forecasting, promotions and competition** · Retail / Operations
 
@@ -6,13 +6,13 @@
 
 **Business question:** How much will each store sell over the next six weeks, and how are promotions and new competitors associated with sales?
 
-| Dataset / evidence | Scale or validation | Headline result |
+| Dataset | Validation | Headline result |
 | :--- | :--- | :--- |
-| 1,115 stores | 1,017,209 store-days | 7.9% holdout MAPE vs 11.0% for a naive rule |
+| 1,115 stores, 1,017,209 store-days | Four rolling six-week backtests in 2015 | Forecast MAPE 7.7-8.2% vs 10.3-12.2% for a naive rule in every fold (7.9% vs 11.0% on the latest window) |
 
-**Recommendation:** Retain the published gradient-boosting champion: the tuned challenger does not improve the holdout. Forecast intervals need further calibration.
+**Recommendation:** Keep the report's gradient-boosting model. A lightly tuned LightGBM challenger (12 Optuna trials) has slightly lower RMSPE pooled over the four folds (by 0.003) but is worse on the latest window, so the rule set before the comparison keeps the current model. Its P10-P90 intervals cover 75% of days, not the 80% target.
 
-> **Evidence type: public data.** Rossmann Store Sales (Kaggle, 2015): 1,115 stores, Jan 2013 - Jul 2015. Promotion and competitor effects are observational estimates, not randomised ones. Results are historical analyses or offline simulations unless explicitly identified as randomized experimental estimates. No client or employer data is used, and no deployment is claimed.
+> **Evidence type: public data.** Rossmann Store Sales (Kaggle, 2015): 1,115 stores, Jan 2013 - Jul 2015. Promotion and competitor effects are observational estimates, not randomised ones. Nothing here is deployed.
 
 [![Network overview — report preview](docs/img/01-network-overview.png)](docs/img/01-network-overview.png)
 
@@ -20,41 +20,35 @@
 
 ## Decision context
 
-Support staffing, promotion and network planning with store-level forecasts and observational effect estimates.
-
-**Evidence boundary:** Weekday matching and fixed effects reduce confounding but do not establish randomization. Difference-in-differences relies on parallel trends, no anticipation and limited spillovers.
-
-**Release gate:** Validate forecast coverage across stores and seasons; check promotion economics, pre-trends and sensitivity to concurrent changes before operational decisions.
-
-This is an independent public-data case study, not a deployed client system. See the [architecture and reproducibility guide](docs/architecture.md) and the [model card](ds/model_card.md).
+Support staffing, promotion and network planning with store-level forecasts and effect estimates. Before operational use, the intervals need calibrating, holiday weeks need review, and the staffing value needs real labour data. The effect estimates rely on parallel trends and on promotion timing being unrelated to other demand shocks. See the [architecture guide](docs/architecture.md) and the [model card](ds/model_card.md).
 
 ## Key findings
 
 - 2015 sales are up 3.3% like-for-like, driven by bigger baskets; like-for-like footfall is flat (-0.4%).
 - Promotions are associated with 39% higher daily sales (weekday-matched): about half from more shoppers, half from bigger baskets. The loyalty promotion shows no lift.
-- A nearby competitor opening is associated with an estimated 7% decline in sales (difference in differences); one in three loses 10% or more.
+- A nearby competitor opening is associated with 6-8% lower sales (event study, 131 openings: median −6.2%, mean −7.9%, 95% CI −9.8% to −6.0%); stores within 500 m lose about 16%.
 - Footfall swings 30% across the week: staff to the peak, not the average.
-- The forecast cuts error by 28% vs a naive baseline (an 8-week median by store, weekday and promotion): 7.9% vs 11.0% MAPE on six unseen weeks.
+- The forecast cuts error by 28% vs a naive baseline (an 8-week median by store, weekday and promotion): 7.9% vs 11.0% MAPE on the latest six weeks, and it beats the baseline in all four rolling folds.
 
 ## Semantic model and business intelligence
 
-- A slide-in filter panel per page (button + display-only bookmarks) with page-specific slicers, a Clear all button and a filter breadcrumb.
 - Like-for-like sales and footfall in DAX (same stores, same months).
 - Weekday-matched promotion uplift, decomposed into traffic and ticket.
+- A slide-in filter panel per page (button + display-only bookmarks) with page-specific slicers, a Clear all button and a filter breadcrumb.
 
 ## Machine learning
 
 - Forecast: gradient boosting on log sales with 27 features (calendar, promotions, holidays and distance to them, store encodings from the training window only).
-- Backtest: trained to 18 Jun 2015, tested on 19 Jun - 31 Jul 2015 (the Kaggle horizon); RMSPE 0.110 vs 0.148 for the baseline.
+- Backtest: trained to 18 Jun 2015, tested on 19 Jun - 31 Jul 2015 (a six-week holdout, as in the Kaggle competition); RMSPE 0.110 vs 0.148 for the baseline.
 - Competition: difference-in-differences event study on 131 competitor openings.
 
 ## Research workflow
 
-Three notebooks reproduce the report's forecast and causal numbers exactly, then test them harder ([ds/README](ds/README.md), [model card](ds/model_card.md)):
+Three notebooks reproduce the report's forecast and effect numbers exactly, then test them harder ([ds/README](ds/README.md), [model card](ds/model_card.md)):
 
 - [01 · EDA and time series](ds/notebooks/01_eda_time_series.ipynb): data audit, seasonality (weekday, payday, Christmas), STL and autocorrelation.
-- [02 · Forecast model](ds/notebooks/02_forecast_model.ipynb): a four-fold rolling-origin backtest. The published model beats every baseline in every fold (MAPE 7.7-8.2% vs 10.3-12.2%) and a tuned LightGBM challenger does not beat it. Also covers error analysis, P10-P90 intervals, SHAP and staff-hours.
-- [03 · Causal effects](ds/notebooks/03_causal_effects.ipynb):
+- [02 · Forecast model](ds/notebooks/02_forecast_model.ipynb): a four-fold rolling-origin backtest. The report's model beats every baseline in every fold (MAPE 7.7-8.2% vs 10.3-12.2% for the naive rule). A lightly tuned LightGBM challenger is not better on every fold, so the current model stays. Also covers error analysis, P10-P90 intervals, SHAP and staff-hours.
+- [03 · Promotion and competitor effects](ds/notebooks/03_causal_effects.ipynb) (observational):
   - Promotions: +39% (95% CI +37% to +41%) with fixed effects and week-clustered errors.
   - Competitor openings: −7.9% (95% CI −9.8% to −6.0%) in an event study with flat pre-trends, placebo tests and a distance dose-response.
 
@@ -79,27 +73,24 @@ Three notebooks reproduce the report's forecast and causal numbers exactly, then
 
 ## Design
 
-- Identity: **Retail**: warm white, orange and charcoal, underline-tab navigation, soft card shadows, and a slide-in filter panel on every page.
-- Every page states its finding as the title, names its source in the footer and uses readable field names.
-- Value-driven colour (gradients) on bars, conditional formatting in tables, numbers right-aligned under right-aligned headers.
-- Each report in this portfolio has its own visual identity; see the other repos linked below.
+Every page states its finding as the title and names its source in the footer.
 
 ## Data
 
 - [Rossmann Store Sales (Kaggle competition, 2015)](https://www.kaggle.com/competitions/rossmann-store-sales): 1,017,209 daily store records, Jan 2013 - Jul 2015; store-to-state map from entron/entity-embedding-rossmann. Licence: Kaggle competition rules.
 
-The source licence does not allow redistribution, so `data/` is not committed. To rebuild it, download the source files into `.raw/` as described at the top of `etl/build_data.py`, then run the ETL.
+The source licence does not allow redistribution, so `data/` is not committed and the MIT licence covers the code only. To rebuild the data, download the source files into `.raw/` as described at the top of `etl/build_data.py`, then run the ETL.
 
 ## Reproduce the report
 
 1. Open `RetailNetwork.pbip` in Power BI Desktop (October 2026 or later; PBIR and DAX user-defined functions).
-2. Build the data (step below), set the `DataSource` parameter to `Local` and `LocalDataFolder` to this repo's `data\` folder, then refresh.
+2. Build the data (step below). `DataSource` is set to `Local`; the committed `LocalDataFolder` is a placeholder, so set it to this repo's `data\` folder (or rebuild the model with `python build/model.py --local`), then refresh.
 3. To rebuild everything from source:
 
 ```bash
-pip install pandas numpy scikit-learn scipy openpyxl xlrd pyarrow
-python etl/build_data.py      # source data -> data/*.csv (and models, where relevant)
-python build/model.py         # writes the TMDL semantic model
+pip install pandas numpy scikit-learn
+python etl/build_data.py      # source data -> data/*.csv
+python build/model.py         # writes the TMDL semantic model (placeholder data path; add --local for this machine's)
 python build/report.py        # writes the PBIR report
 ```
 

@@ -1,16 +1,16 @@
-# Model card: six-week store-day sales forecast (and the causal estimates beside it)
+# Model card: six-week store-day sales forecast (and the observational effect estimates beside it)
 
 [Project overview](../README.md) · [Research and reproduction](README.md) · [Architecture](../docs/architecture.md) · [Recorded metrics](reports/metrics.json)
 
 ## Model status and approval boundary
 
-**Status:** independent historical public-data analysis; not approved or deployed for live decisions. Report benchmarks are retained for reproducibility. Challenger recommendations are candidates for prospective validation, not release approvals.
+**Status:** independent public-data analysis; not deployed. Report benchmarks are kept for reproducibility; a challenger would need validation on new data before replacing them.
 
 **Evidence boundary:** The forecast is conditional on open days and known planned inputs. The promotion and competitor estimates depend on observational identification assumptions.
 
 **Release acceptance:** Validate on current store histories including holiday periods; calibrate prediction intervals, investigate persistent store-level bias, and confirm staffing economics with actual labor data.
 
-**Operational ownership:** a real deployment would require named business, data and model-risk owners, documented approval, monitoring and rollback. Thresholds below are proposed operating rules, not evidence that monitoring is running.
+**Monitoring:** the thresholds below are proposed rules, not evidence that monitoring is running.
 
 ---
 
@@ -21,7 +21,7 @@
 | **Model** | `HistGradientBoostingRegressor` on log(1 + sales); 600 iterations, learning rate 0.08, 63 leaves, min 50 rows per leaf, L2 1.0, native categorical handling for format, assortment and state (`etl/build_data.py`, reproduced in `ds/features.py`) |
 | **Intended use** | Daily sales per store for the next 1-43 days, made on a Friday, to set staff rosters and stock orders; network totals for planning |
 | **Not for** | Pricing or promotion decisions (it is a forecast, not a causal model: see section 2); days a store is closed; stores with no history |
-| **Owner** | Data science, retail operations analytics. Review monthly with store operations |
+| **Owner** | The author (independent project); no operational owner |
 | **Data** | Rossmann Store Sales (Kaggle, 2015): 1,115 German drugstores, open store-days with sales > 0, Jan 2013 - Jul 2015 (844,338 rows). 180 stores are missing Jul-Dec 2014 in the source |
 | **Target** | Daily net sales (EUR), modelled on the log scale; forecasts are back-transformed with `expm1` |
 
@@ -35,7 +35,7 @@
   * its means by weekday, by promotion, by month and by weekday x promotion;
   * its last 8 weeks against its long-run mean (`recent_shift`).
 * **No lags:** a six-week horizon makes yesterday's sales unavailable, and the recent-level feature carries that memory instead.
-* **Leakage guard:** `tests/test_features.py` rewrites every sale after the origin and checks that no feature changes.
+* **Leakage guard:** `tests/test_features.py` rewrites every sale after the origin and checks that no store encoding changes (the encodings are the only features built from sales).
 
 ### Validation design
 
@@ -55,10 +55,13 @@ the same stores and days, a random split shows about 15% less error (MAPE 6.2% v
 
 * **Uncertainty.** The champion's RMSPE advantage over the naive rule on the holdout is 0.038 (95% store-level block
   bootstrap CI 0.035-0.041).
-* **Challenger.** An Optuna-tuned LightGBM was not better on every fold and was worse on the holdout (ΔRMSPE −0.0012,
-  CI −0.0019 to −0.0003), so the champion is kept.
+* **Challenger.** A lightly tuned LightGBM (12 Optuna trials, 300 trees) has 0.0026 lower RMSPE pooled over the four folds
+  (CI 0.0014-0.0039), all of it from fold 1, but it is not better on every fold and is 0.0012 worse on the holdout
+  (CI 0.0003-0.0019). The champion/challenger rule, stated before the comparison, uses RMSPE: the challenger must be
+  better on every fold and its pooled CI must exclude zero. So the champion is kept.
 * **RMSPE is fragile.** In fold 1, ten store-days carry 28% of the squared percentage error, so MAPE and WAPE are the
-  decision metrics.
+  better guides to operational accuracy. The champion/challenger rule still uses RMSPE (the competition metric); on the
+  holdout the challenger is also worse on MAPE (8.0% vs 7.9%) and WAPE (7.8% vs 7.7%), so the decision does not change.
 
 ### Calibration, intervals and bias
 
@@ -91,7 +94,9 @@ weekdays (a refurbishment) near the test window, 12% vs 1% of all stores, and a 
 
 * No backtest fold covers December.
 * There is no trend term, hence the under-forecast.
-* Refurbishments and competitor openings are not inputs.
+* Store encodings are computed on the same rows the model trains on (in-sample target encoding), and `recent_shift` is
+  constant per store within a fit, so the trees use it as a store attribute that interacts with year, not as a rolling level.
+* Refurbishments are not inputs. Competitor age (`comp_months`) is, but only for the nearest competitor recorded in the source.
 * The staffing value (about 63,000 mis-planned staff-hours avoided per six weeks against the naive rule) rests on an
   assumed labour standard of EUR 125 per staff-hour; the source has no rostering data.
 * Competition-licensed data, so the model cannot be shared with its training data.
@@ -109,7 +114,7 @@ which differ by state, so holiday weeks deserve manual review in the states with
 * **Retrain** monthly, or sooner if network bias stays outside ±2% for two consecutive weeks or MAPE exceeds 9% for two weeks.
 * **Re-run the four-fold backtest** before any change to features or parameters, and apply the same champion/challenger rule.
 
-## 2. Causal estimates (not a deployed model; notebook 03)
+## 2. Observational effect estimates (not a deployed model; notebook 03)
 
 | Estimate | Value | Method and checks |
 |---|---|---|
@@ -117,9 +122,9 @@ which differ by state, so holiday weeks deserve manual review in the states with
 | Traffic / ticket | +20.8% / +15.2% | Same model on log customers and log sales per customer |
 | Week after a promotion | +1.5% (CI −2.9% to +6.0%) | No detectable pull-forward |
 | Loyalty promotion month | −0.3% (CI −0.5% to 0.0%) | Store and date fixed effects; the published −1.9% is seasonality |
-| Competitor opening | mean −7.9% (CI −9.8% to −6.0%), median −6.2% | Event study on 131 openings against same-state comparison stores; leads flat (max 0.8%); placebo 95% range −0.7% to +0.7% (p = 0.003); −16% under 500 m to under 2% beyond 5 km |
+| Competitor opening | mean −7.9% (CI −9.8% to −6.0%), median −6.2% | Event study on 131 openings against same-state comparison stores; leads flat (max 0.8%); placebo 95% range −0.7% to +0.7% (p ≤ 0.003: none of 300 placebos as extreme); −16% under 500 m to under 2% beyond 5 km |
 
 **Assumptions.**
-* Promotions: after the calendar controls, promotion weeks are as good as random. They alternate network-wide, so this
-  is close to a natural experiment.
+* Promotions: after the calendar controls, promotion timing is assumed to be unrelated to other demand shocks. This cannot
+  be tested. Promotions alternate network-wide by week, which helps, but the schedule was set by the retailer, not randomised.
 * Competitors: no selection on future trends. Competitor location selection, month-only timing and the nearest-competitor-only record can bias estimates; the direction is not established.

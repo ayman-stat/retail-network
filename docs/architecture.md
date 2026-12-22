@@ -1,10 +1,8 @@
-# Architecture and release boundaries
+# Architecture
 
-## Decision
+How the ETL, the research notebooks and the code-generated Power BI project fit together. Nothing here is a deployed service.
 
-Support staffing, promotion and network planning with store-level forecasts and observational effect estimates.
-
-## Current repository architecture
+## Components
 
 ```mermaid
 flowchart TD
@@ -22,7 +20,7 @@ flowchart TD
     K -.-> E
 ```
 
-The notebooks reproduce and challenge the ETL/report results; a notebook challenger does not automatically replace the report model. The diagram represents repository components, not a deployed service.
+The notebooks reproduce the ETL's published numbers, then test them with a rolling backtest and a challenger model. A notebook result does not change the report until the ETL is updated.
 
 | Layer | Location | Responsibility |
 |---|---|---|
@@ -37,17 +35,9 @@ The notebooks reproduce and challenge the ETL/report results; a notebook challen
 1. Review data sources, licence and prerequisites in [README](../README.md).
 2. Install the CI environment with `python -m pip install -r requirements-ci.txt`; run `ruff check ds tests` and `pytest -q`.
 3. Follow the data-science [reproduction instructions](../ds/README.md) with the permitted raw inputs. Record Python and dependency versions, source dataset version and checksums for any externally obtained files.
-4. Rebuild the semantic model and report using the commands in the root README; inspect diffs and refresh in the supported Power BI Desktop version.
+4. Rebuild the semantic model and report using the commands in the root README. The committed `LocalDataFolder` is a placeholder; point it at your own `data\` folder (or build with `python build/model.py --local`) before refreshing in Power BI Desktop.
 5. Review changes to figures and metrics with the [model card](../ds/model_card.md). Do not silently replace published benchmark results.
 
-## Evidence and deployment gate
+## Design choice: research and report kept separate
 
-Weekday matching and fixed effects reduce confounding but do not establish randomization. Difference-in-differences relies on parallel trends, no anticipation and limited spillovers.
-
-Validate forecast coverage across stores and seasons; check promotion economics, pre-trends and sensitivity to concurrent changes before operational decisions.
-
-Operational adoption is a separate decision: agree ownership, data contracts, validation windows, monitoring thresholds, alert handling, access controls and rollback with stakeholders. This repository does not assert that such a production service is deployed.
-
-## Architecture decision record: keep research and reporting distinct
-
-The report retains reproducible benchmark artifacts while research notebooks can compare challengers. This avoids changing a published dashboard whenever a new experiment is tried. The trade-off is that report metrics and research metrics must be explicitly labelled and reviewed together when promoting a model.
+The report keeps the ETL's benchmark numbers; the notebooks compare challengers against them. A new experiment therefore does not silently change the dashboard, but report and notebook metrics have to be labelled and reviewed together before the report model is replaced.

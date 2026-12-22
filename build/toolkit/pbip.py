@@ -212,11 +212,12 @@ def write_model(root, name, tables, relationships, expressions, desc=None, cultu
         _w(os.path.join(d, "functions.tmdl"), fx)
 
 
-def csv_expressions(repo, local_folder, default="GitHub"):
+def csv_expressions(repo, local_folder, default="GitHub", source_doc=None):
     """DataSource switch + a CSV loader that reads from GitHub raw (refreshable in the Service) or a local folder."""
+    source_doc = source_doc or 'Where the CSVs are read from: "GitHub" (public raw files, no setup) or "Local" (LocalDataFolder).'
     return [
-        f'/// Where the CSVs are read from: "GitHub" (public raw files, no setup) or "Local" (LocalDataFolder).\n'
-        f'expression DataSource = "{default}" meta [IsParameterQuery=true, List={{"GitHub", "Local"}}, DefaultValue="GitHub", Type="Text", IsParameterQueryRequired=true]\n'
+        f'/// {source_doc}\n'
+        f'expression DataSource = "{default}" meta [IsParameterQuery=true, List={{"GitHub", "Local"}}, DefaultValue="{default}", Type="Text", IsParameterQueryRequired=true]\n'
         "\tannotation PBI_ResultType = Text\n",
         f'/// Folder holding the CSVs when DataSource = "Local". Must end with a backslash.\n'
         f'expression LocalDataFolder = "{local_folder}" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]\n'

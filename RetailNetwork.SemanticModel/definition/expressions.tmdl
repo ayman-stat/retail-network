@@ -1,11 +1,11 @@
-/// Where the CSVs are read from: "GitHub" (public raw files, no setup) or "Local" (LocalDataFolder).
-expression DataSource = "Local" meta [IsParameterQuery=true, List={"GitHub", "Local"}, DefaultValue="GitHub", Type="Text", IsParameterQueryRequired=true]
+/// Where the CSVs are read from. Use "Local": the Rossmann licence does not allow publishing data/, so "GitHub" works only in a fork that commits its own data/.
+expression DataSource = "Local" meta [IsParameterQuery=true, List={"GitHub", "Local"}, DefaultValue="Local", Type="Text", IsParameterQueryRequired=true]
 	lineageTag: d8525d6e-b2c0-4998-a9c9-ca0127ecfaa5
 
 	annotation PBI_ResultType = Text
 
 /// Folder holding the CSVs when DataSource = "Local". Must end with a backslash.
-expression LocalDataFolder = "D:\03_Projects\pbi\powerbi-retail-network\data\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+expression LocalDataFolder = "C:\path\to\retail-network\data\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 	lineageTag: dd8d4520-3cda-4b3f-819a-f7b3500eef0a
 
 	annotation PBI_ResultType = Text
